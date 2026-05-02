@@ -133,7 +133,3 @@ browsers from the last several years. The PNG export uses
 ├── README.md
 └── CHANGELOG.md
 ```
-
-## License
-
-MIT.
