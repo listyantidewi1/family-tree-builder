@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Family Tree Builder</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #1f2937; }
+  .app { display: flex; height: 100vh; }
+
+  .sidebar {
+    width: 340px;
+    background: #f8fafc;
+    border-right: 1px solid #e2e8f0;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .sidebar h1 { margin: 0 0 4px; font-size: 20px; }
+  .sidebar p.tag { margin: 0 0 20px; color: #64748b; font-size: 12px; }
+  .sidebar h2 {
+    margin: 22px 0 8px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+  }
+  .sidebar input, .sidebar select, .sidebar button {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+    font-family: inherit;
+  }
+  .sidebar input:focus, .sidebar select:focus { outline: 2px solid #3b82f6; outline-offset: -1px; border-color: transparent; }
+  .sidebar .row { display: flex; gap: 6px; }
+  .sidebar .row > * { flex: 1; }
+  .sidebar button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .sidebar button:hover { background: #1d4ed8; }
+  .sidebar button.secondary { background: #64748b; }
+  .sidebar button.secondary:hover { background: #475569; }
+  .sidebar button.danger { background: #dc2626; }
+  .sidebar button.danger:hover { background: #b91c1c; }
+
+  #people-list { display: flex; flex-direction: column; gap: 6px; }
+  .person-item {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .person-item .meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .person-item button {
+    width: auto;
+    padding: 2px 8px;
+    margin: 0;
+    font-size: 11px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+  .person-item button:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+  .empty-list { color: #94a3b8; font-size: 12px; font-style: italic; padding: 8px 0; }
+
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    background:
+      radial-gradient(circle at 1px 1px, #e2e8f0 1px, transparent 0);
+    background-size: 24px 24px;
+    background-color: #fcfcfd;
+    position: relative;
+  }
+  svg#tree { display: block; }
+
+  .person-node { cursor: default; }
+  .person-node rect {
+    stroke: #1e293b;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.08));
+  }
+  .person-node.male rect   { fill: #dbeafe; stroke: #1d4ed8; }
+  .person-node.female rect { fill: #fce7f3; stroke: #be185d; }
+  .person-node.unknown rect{ fill: #f1f5f9; stroke: #475569; }
+  .person-node text.name {
+    font-size: 13px;
+    font-weight: 600;
+    text-anchor: middle;
+    pointer-events: none;
+    fill: #0f172a;
+  }
+  .person-node text.dates {
+    font-size: 11px;
+    text-anchor: middle;
+    pointer-events: none;
+    fill: #475569;
+  }
+
+  path.parent-link {
+    fill: none;
+    stroke: #475569;
+    stroke-width: 1.5;
+  }
+  line.spouse-link {
+    stroke: #be185d;
+    stroke-width: 2;
+    stroke-dasharray: 5 3;
+  }
+
+  .empty-canvas {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #94a3b8;
+    text-align: center;
+    pointer-events: none;
+  }
+  .empty-canvas h3 { font-weight: 500; margin: 0 0 4px; }
+  .empty-canvas p { margin: 0; font-size: 13px; }
+
+  .toolbar {
+    position: absolute;
+    top: 12px; right: 16px;
+    display: flex;
+    gap: 6px;
+    background: white;
+    padding: 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .toolbar button {
+    width: 30px; height: 30px;
+    padding: 0;
+    border: none;
+    background: #f1f5f9;
+    color: #475569;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .toolbar button:hover { background: #e2e8f0; }
+
+  .person-item .actions { display: flex; gap: 4px; }
+  .person-item .edit-btn {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+  }
+  .person-item .edit-btn:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+  }
+  .form-banner {
+    display: none;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .form-banner.visible { display: block; }
+  .form-banner strong { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <h1>Family Tree Builder</h1>
+    <p class="tag">Add people, then connect them with marriages and parent links.</p>
+
+    <h2 id="person-form-heading">Add a person</h2>
+    <div id="person-form-banner" class="form-banner">
+      Editing <strong id="person-form-banner-name"></strong>
+    </div>
+    <form id="add-person-form">
+      <input type="text" id="person-name" placeholder="Full name" required autocomplete="off">
+      <div class="row">
+        <select id="person-gender">
+          <option value="unknown">Gender (any)</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+      <div class="row">
+        <input type="text" id="person-birth" placeholder="Born (e.g. 1950)" autocomplete="off">
+        <input type="text" id="person-death" placeholder="Died" autocomplete="off">
+      </div>
+      <div class="row">
+        <button type="submit" id="person-form-submit">Add person</button>
+        <button type="button" id="person-form-cancel" class="secondary" style="display:none">Cancel</button>
+      </div>
+    </form>
+
+    <h2>Marry two people</h2>
+    <form id="add-marriage-form">
+      <select id="marriage-a" required></select>
+      <select id="marriage-b" required></select>
+      <button type="submit">Marry</button>
+    </form>
+
+    <h2>Set a parent</h2>
+    <form id="add-parent-form">
+      <select id="parent-child" required><option value="">Child</option></select>
+      <select id="parent-parent" required><option value="">Parent</option></select>
+      <button type="submit">Link parent &rarr; child</button>
+    </form>
+
+    <h2>People (<span id="people-count">0</span>)</h2>
+    <div id="people-list"></div>
+
+    <h2>Data</h2>
+    <div class="row">
+      <button id="export-btn" class="secondary">Export JSON</button>
+      <button id="import-btn" class="secondary">Import JSON</button>
+    </div>
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+    <div class="row">
+      <button id="export-png-btn" class="secondary">Save as PNG</button>
+      <button id="export-svg-btn" class="secondary">Save as SVG</button>
+    </div>
+    <button id="seed-btn" class="secondary">Load sample family</button>
+    <button id="clear-btn" class="danger">Clear all</button>
+  </aside>
+
+  <main class="canvas-wrap">
+    <div class="toolbar">
+      <button id="zoom-out" title="Zoom out">&minus;</button>
+      <button id="zoom-reset" title="Reset zoom">&#9711;</button>
+      <button id="zoom-in" title="Zoom in">&plus;</button>
+    </div>
+    <svg id="tree" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="empty-canvas" class="empty-canvas">
+      <h3>No people yet</h3>
+      <p>Add someone in the panel on the left to get started.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const STORAGE_KEY = "familyTreeBuilder.v1";
+
+const NODE_W = 150;
+const NODE_H = 60;
+const H_GAP = 30;
+const V_GAP = 90;
+const UNIT = NODE_W + H_GAP;
+const MARGIN = 40;
+
+// === State ===
+let state = loadState();
+let zoom = 1;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.people) return parsed;
+    }
+  } catch (_) {}
+  return { people: {}, nextId: 1 };
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function newId() {
+  return "p" + (state.nextId++);
+}
+
+// === Mutations ===
+function addPerson({ name, gender, birth, death }) {
+  const id = newId();
+  state.people[id] = {
+    id,
+    name: name.trim(),
+    gender: gender || "unknown",
+    birth: (birth || "").trim(),
+    death: (death || "").trim(),
+    parents: [],
+    children: [],
+    spouses: [],
+  };
+  saveState();
+  return id;
+}
+
+function deletePerson(id) {
+  const p = state.people[id];
+  if (!p) return;
+  for (const sid of [...p.spouses]) {
+    const s = state.people[sid];
+    if (s) s.spouses = s.spouses.filter(x => x !== id);
+  }
+  for (const cid of [...p.children]) {
+    const c = state.people[cid];
+    if (c) c.parents = c.parents.filter(x => x !== id);
+  }
+  for (const pid of [...p.parents]) {
+    const par = state.people[pid];
+    if (par) par.children = par.children.filter(x => x !== id);
+  }
+  delete state.people[id];
+  saveState();
+}
+
+function addMarriage(a, b) {
+  if (!a || !b || a === b) return;
+  const A = state.people[a], B = state.people[b];
+  if (!A || !B) return;
+  if (!A.spouses.includes(b)) A.spouses.push(b);
+  if (!B.spouses.includes(a)) B.spouses.push(a);
+  saveState();
+}
+
+function addParent(childId, parentId) {
+  if (!childId || !parentId || childId === parentId) return;
+  const c = state.people[childId], p = state.people[parentId];
+  if (!c || !p) return;
+  // Avoid creating an obvious cycle (parent is descendant of child).
+  if (isDescendant(parentId, childId)) {
+    alert("That would create a cycle (the parent is a descendant of the child).");
+    return;
+  }
+  if (c.parents.length >= 2 && !c.parents.includes(parentId)) {
+    alert(c.name + " already has two parents recorded.");
+    return;
+  }
+  if (!c.parents.includes(parentId)) c.parents.push(parentId);
+  if (!p.children.includes(childId)) p.children.push(childId);
+  saveState();
+}
+
+function isDescendant(maybeDesc, ancestor) {
+  const seen = new Set();
+  const stack = [ancestor];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    const node = state.people[cur];
+    if (!node) continue;
+    for (const ch of node.children) {
+      if (ch === maybeDesc) return true;
+      stack.push(ch);
+    }
+  }
+  return false;
+}
+
+// === Layout ===
+function isMarriedIn(p) {
+  if (!p) return false;
+  return !p.parents.some(pid => state.people[pid]);
+}
+
+function spouseDrawnNextTo(p, spouseId) {
+  const s = state.people[spouseId];
+  if (!s || !isMarriedIn(s)) return false;
+  if (!isMarriedIn(p)) return true;
+  return p.id < spouseId;
+}
+
+function getDrawnSpouses(p) {
+  return p.spouses
+    .filter(sid => state.people[sid])
+    .filter(sid => spouseDrawnNextTo(p, sid));
+}
+
+function isRoot(p) {
+  if (!isMarriedIn(p)) return false;
+  for (const sid of p.spouses) {
+    const s = state.people[sid];
+    if (s && spouseDrawnNextTo(s, p.id)) return false;
+  }
+  return true;
+}
+
+function anchorParent(child) {
+  const realParents = child.parents
+    .map(pid => state.people[pid])
+    .filter(Boolean);
+  if (!realParents.length) return null;
+  // Stable rule: prefer parents with their own ancestors recorded; among
+  // equals, lowest id wins. This guarantees siblings agree on a single
+  // anchor regardless of how their parent lists happen to be ordered.
+  const sorted = realParents.slice().sort((a, b) => {
+    const am = isMarriedIn(a) ? 1 : 0;
+    const bm = isMarriedIn(b) ? 1 : 0;
+    if (am !== bm) return am - bm;
+    return a.id < b.id ? -1 : 1;
+  });
+  return sorted[0];
+}
+
+function ownChildren(p) {
+  return p.children
+    .map(cid => state.people[cid])
+    .filter(Boolean)
+    .filter(c => {
+      const a = anchorParent(c);
+      return a && a.id === p.id;
+    });
+}
+
+// Build the chain of people who should sit adjacent to p on the same row.
+// Follows getDrawnSpouses transitively, so a person with two marriages
+// (e.g. Sadjoeli married to both Marminah and Bibit) ends up flanked by
+// both spouses in one row instead of one being stranded elsewhere.
+function getDrawnChain(p) {
+  const chain = [p];
+  const seen = new Set([p.id]);
+  let i = 0;
+  while (i < chain.length) {
+    for (const sid of getDrawnSpouses(chain[i])) {
+      if (seen.has(sid)) continue;
+      const s = state.people[sid];
+      if (!s) continue;
+      seen.add(sid);
+      chain.push(s);
+    }
+    i++;
+  }
+  return chain;
+}
+
+// Children of every partner in the chain. A kid attributed to a married-in
+// spouse, or to a second-marriage spouse, still lands under the family unit.
+function coupleChildren(p) {
+  const partners = getDrawnChain(p);
+  const seen = new Set();
+  const result = [];
+  for (const partner of partners) {
+    for (const c of ownChildren(partner)) {
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      result.push(c);
+    }
+  }
+  return result;
+}
+
+function computeGenerations(people) {
+  const gen = {};
+  function visit(id, stack) {
+    if (gen[id] != null) return gen[id];
+    if (stack.has(id)) return 0;
+    stack.add(id);
+    const p = state.people[id];
+    if (!p) { stack.delete(id); return 0; }
+    const realParents = p.parents.filter(pid => state.people[pid]);
+    let result = 0;
+    if (realParents.length) {
+      result = 1 + Math.max(...realParents.map(pid => visit(pid, stack)));
+    }
+    stack.delete(id);
+    gen[id] = result;
+    return result;
+  }
+  for (const p of people) visit(p.id, new Set());
+
+  // Iteratively apply layout constraints. Each pass only bumps generations
+  // larger (never smaller), which guarantees termination.
+  //   1. Spouses share a row.
+  //   2. All siblings share a row.
+  //   3. Children must be at least one row below each parent.
+  //   4. A parent should sit immediately above its lowest child — if a
+  //      branch has fewer recorded ancestors than its in-laws, push the
+  //      shallow couple down so the parent line never spans more than one
+  //      generation gap.
+  let changed = true;
+  let safety = 0;
+  while (changed && safety < 200) {
+    changed = false;
+    safety++;
+
+    for (const p of people) {
+      for (const sid of p.spouses) {
+        if (!state.people[sid]) continue;
+        const m = Math.max(gen[p.id], gen[sid]);
+        if (gen[p.id] !== m) { gen[p.id] = m; changed = true; }
+        if (gen[sid] !== m) { gen[sid] = m; changed = true; }
+      }
+    }
+
+    for (const p of people) {
+      const kids = p.children
+        .map(cid => state.people[cid]).filter(Boolean);
+      if (!kids.length) continue;
+      const m = Math.max(...kids.map(k => gen[k.id]));
+      for (const k of kids) {
+        if (gen[k.id] !== m) { gen[k.id] = m; changed = true; }
+      }
+    }
+
+    for (const p of people) {
+      for (const cid of p.children) {
+        if (!state.people[cid]) continue;
+        if (gen[cid] <= gen[p.id]) {
+          gen[cid] = gen[p.id] + 1;
+          changed = true;
+        }
+      }
+    }
+
+    for (const p of people) {
+      const kids = p.children
+        .map(cid => state.people[cid]).filter(Boolean);
+      if (!kids.length) continue;
+      const target = Math.min(...kids.map(k => gen[k.id])) - 1;
+      if (gen[p.id] < target) {
+        gen[p.id] = target;
+        changed = true;
+      }
+    }
+  }
+  return gen;
+}
+
+function computeLayout() {
+  const people = Object.values(state.people);
+  if (!people.length) return { positions: {}, width: 0, height: 0 };
+
+  const gen = computeGenerations(people);
+  const subtreeUnits = {};
+  const positions = {};
+  const placed = new Set();
+
+  // Roots in stable order.
+  const roots = people.filter(isRoot)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const rootOrder = roots.map(r => r.id);
+
+  // Tag every person with the root of the family-tree they're placed in,
+  // so we can detect "bridge marriages" between two different families.
+  const personRoot = {};
+  function tagRoot(id, rid, seen) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const p = state.people[id];
+    if (!p) return;
+    if (!personRoot[id]) personRoot[id] = rid;
+    const partners = getDrawnChain(p);
+    for (const partner of partners) {
+      if (!personRoot[partner.id]) personRoot[partner.id] = rid;
+    }
+    for (const partner of partners) {
+      for (const cid of partner.children) {
+        const c = state.people[cid];
+        if (!c) continue;
+        const a = anchorParent(c);
+        if (a && partners.some(pp => pp.id === a.id)) {
+          tagRoot(cid, rid, seen);
+        }
+      }
+    }
+  }
+  for (const r of roots) tagRoot(r.id, r.id, new Set());
+
+  // Sort siblings so a child whose spouse lives in a tree to the left
+  // is placed on the left side of the sibling group, and vice versa.
+  function orderHint(child, parentRootId) {
+    const myIdx = rootOrder.indexOf(parentRootId);
+    if (myIdx < 0) return 0;
+    let total = 0, count = 0;
+    for (const sid of child.spouses) {
+      const sRoot = personRoot[sid];
+      if (!sRoot || sRoot === parentRootId) continue;
+      const sIdx = rootOrder.indexOf(sRoot);
+      if (sIdx < 0) continue;
+      total += sIdx - myIdx;
+      count++;
+    }
+    return count ? total / count : 0;
+  }
+  function sortKids(kids, parent) {
+    const rid = personRoot[parent.id];
+    if (!rid) return kids;
+    return kids.slice().sort((a, b) =>
+      orderHint(a, rid) - orderHint(b, rid)
+    );
+  }
+
+  function subtreeWidth(p, visiting) {
+    if (subtreeUnits[p.id] != null) return subtreeUnits[p.id];
+    if (visiting.has(p.id)) return 1;
+    visiting.add(p.id);
+    const selfWidth = getDrawnChain(p).length;
+    let kidsWidth = 0;
+    for (const k of coupleChildren(p)) kidsWidth += subtreeWidth(k, visiting);
+    const w = Math.max(selfWidth, kidsWidth);
+    visiting.delete(p.id);
+    subtreeUnits[p.id] = w;
+    return w;
+  }
+
+  function placePerson(p, leftSlot, visiting) {
+    if (placed.has(p.id)) return 0;
+    if (visiting.has(p.id)) return 0;
+    visiting.add(p.id);
+
+    const chain = getDrawnChain(p).filter(c => !placed.has(c.id));
+    const headerCount = chain.length;
+
+    let kids = coupleChildren(p).filter(k => !placed.has(k.id));
+    kids = sortKids(kids, p);
+    let kidsWidth = 0;
+    for (const k of kids) kidsWidth += subtreeWidth(k, new Set());
+
+    const totalSlots = Math.max(headerCount, kidsWidth);
+
+    // Place children first.
+    let childLeft = leftSlot + (totalSlots - kidsWidth) / 2;
+    for (const k of kids) {
+      const kw = subtreeWidth(k, new Set());
+      placePerson(k, childLeft, visiting);
+      childLeft += kw;
+    }
+
+    // Place the whole spouse chain side-by-side, centered in totalSlots.
+    const headerLeftEdge = leftSlot + (totalSlots - headerCount) / 2;
+    for (let j = 0; j < chain.length; j++) {
+      placed.add(chain[j].id);
+      positions[chain[j].id] = {
+        slotX: headerLeftEdge + j + 0.5,
+        gen: gen[chain[j].id],
+      };
+    }
+
+    visiting.delete(p.id);
+    return totalSlots;
+  }
+
+  let cursor = 0;
+  for (const r of roots) {
+    if (placed.has(r.id)) continue;
+    const w = placePerson(r, cursor, new Set());
+    cursor += w + 1;
+  }
+  // Fallback: anyone left over (cycles or odd graph shapes).
+  for (const p of people) {
+    if (placed.has(p.id)) continue;
+    const w = placePerson(p, cursor, new Set());
+    cursor += w + 1;
+  }
+
+  let maxX = 0, maxGen = 0;
+  for (const p of people) {
+    const pos = positions[p.id];
+    if (!pos) continue;
+    pos.x = pos.slotX * UNIT - NODE_W / 2;
+    pos.y = pos.gen * (NODE_H + V_GAP);
+    maxX = Math.max(maxX, pos.x + NODE_W);
+    maxGen = Math.max(maxGen, pos.gen);
+  }
+
+  return {
+    positions,
+    width: maxX,
+    height: (maxGen + 1) * NODE_H + maxGen * V_GAP,
+  };
+}
+
+// === Render ===
+function el(tag, attrs, ...kids) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  for (const c of kids) node.appendChild(c);
+  return node;
+}
+
+function renderTree() {
+  const svg = document.getElementById("tree");
+  const empty = document.getElementById("empty-canvas");
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const people = Object.values(state.people);
+  if (!people.length) {
+    empty.style.display = "block";
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    return;
+  }
+  empty.style.display = "none";
+
+  const layout = computeLayout();
+  const w = layout.width + MARGIN * 2;
+  const h = layout.height + MARGIN * 2;
+  svg.setAttribute("width", w * zoom);
+  svg.setAttribute("height", h * zoom);
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+  const root = el("g", { transform: `translate(${MARGIN},${MARGIN})` });
+  svg.appendChild(root);
+
+  // Parent --> child links
+  for (const p of people) {
+    const cp = layout.positions[p.id];
+    if (!cp) continue;
+    const realParents = p.parents
+      .map(pid => state.people[pid])
+      .filter(Boolean)
+      .map(par => ({ person: par, pos: layout.positions[par.id] }))
+      .filter(rp => rp.pos);
+    if (!realParents.length) continue;
+
+    let originX, originY;
+    if (realParents.length >= 2) {
+      const a = realParents[0].pos, b = realParents[1].pos;
+      originX = (a.x + b.x) / 2 + NODE_W / 2;
+      originY = Math.max(a.y, b.y) + NODE_H;
+    } else {
+      const par = realParents[0];
+      originX = par.pos.x + NODE_W / 2;
+      originY = par.pos.y + NODE_H;
+    }
+    const cx = cp.x + NODE_W / 2;
+    const cy = cp.y;
+    // Each parent-child link is its own smooth S-curve. Avoiding a shared
+    // sibling bar means siblings with different parent sets (e.g. one kid
+    // with both parents recorded, another kid with only one) read as
+    // visually distinct lineages instead of merging into one structure.
+    const ctrlY = originY + (cy - originY) / 2;
+    const d = `M ${originX} ${originY} C ${originX} ${ctrlY}, ${cx} ${ctrlY}, ${cx} ${cy}`;
+    root.appendChild(el("path", { d, class: "parent-link" }));
+  }
+
+  // Spouse links
+  const drawn = new Set();
+  for (const p of people) {
+    const pp = layout.positions[p.id];
+    if (!pp) continue;
+    for (const sid of p.spouses) {
+      const ss = layout.positions[sid];
+      if (!ss) continue;
+      const key = [p.id, sid].sort().join("|");
+      if (drawn.has(key)) continue;
+      drawn.add(key);
+      root.appendChild(
+        el("line", {
+          x1: pp.x + NODE_W,
+          y1: pp.y + NODE_H / 2,
+          x2: ss.x,
+          y2: ss.y + NODE_H / 2,
+          class: "spouse-link",
+        })
+      );
+    }
+  }
+
+  // Person nodes
+  for (const p of people) {
+    const pos = layout.positions[p.id];
+    if (!pos) continue;
+    const g = el("g", {
+      class: `person-node ${p.gender || "unknown"}`,
+      transform: `translate(${pos.x},${pos.y})`,
+    });
+    g.appendChild(el("rect", { width: NODE_W, height: NODE_H, rx: 8 }));
+    const hasDates = p.birth || p.death;
+    const nameY = hasDates ? 26 : 36;
+    const nameText = el("text", { x: NODE_W / 2, y: nameY, class: "name" });
+    nameText.textContent = p.name;
+    g.appendChild(nameText);
+    if (hasDates) {
+      const dates = el("text", { x: NODE_W / 2, y: 44, class: "dates" });
+      dates.textContent = `${p.birth || "?"} – ${p.death || ""}`.trim();
+      g.appendChild(dates);
+    }
+    const title = el("title");
+    title.textContent = describePerson(p);
+    g.appendChild(title);
+    root.appendChild(g);
+  }
+}
+
+function describePerson(p) {
+  const lines = [p.name];
+  if (p.birth || p.death) lines.push(`${p.birth || "?"} – ${p.death || ""}`.trim());
+  if (p.spouses.length) {
+    const names = p.spouses.map(s => state.people[s] && state.people[s].name).filter(Boolean);
+    if (names.length) lines.push("Spouse: " + names.join(", "));
+  }
+  if (p.parents.length) {
+    const names = p.parents.map(s => state.people[s] && state.people[s].name).filter(Boolean);
+    if (names.length) lines.push("Parents: " + names.join(", "));
+  }
+  if (p.children.length) {
+    const names = p.children.map(s => state.people[s] && state.people[s].name).filter(Boolean);
+    if (names.length) lines.push("Children: " + names.join(", "));
+  }
+  return lines.join("\n");
+}
+
+function renderList() {
+  const list = document.getElementById("people-list");
+  list.innerHTML = "";
+  const people = Object.values(state.people).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  document.getElementById("people-count").textContent = people.length;
+  if (!people.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-list";
+    empty.textContent = "No people yet.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const p of people) {
+    const row = document.createElement("div");
+    row.className = "person-item";
+    const info = document.createElement("div");
+    const main = document.createElement("strong");
+    main.textContent = p.name;
+    info.appendChild(main);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const bits = [];
+    if (p.birth || p.death) bits.push(`${p.birth || "?"}–${p.death || ""}`.trim());
+    if (p.spouses.length) bits.push(`${p.spouses.length} marriage${p.spouses.length > 1 ? "s" : ""}`);
+    if (p.children.length) bits.push(`${p.children.length} kid${p.children.length > 1 ? "s" : ""}`);
+    if (bits.length) {
+      meta.textContent = bits.join(" · ");
+      info.appendChild(meta);
+    }
+    row.appendChild(info);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.className = "edit-btn";
+    edit.title = "Edit this person";
+    edit.onclick = () => startEditPerson(p.id);
+    actions.appendChild(edit);
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.title = "Remove this person";
+    del.onclick = () => {
+      if (confirm(`Remove ${p.name} from the tree?`)) {
+        if (editingPersonId === p.id) endEditMode();
+        deletePerson(p.id);
+        render();
+      }
+    };
+    actions.appendChild(del);
+    row.appendChild(actions);
+    list.appendChild(row);
+  }
+}
+
+function renderSelects() {
+  const people = Object.values(state.people).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  const fillSelect = (id, placeholder) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = "";
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = placeholder;
+    sel.appendChild(ph);
+    for (const p of people) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.birth ? `${p.name} (${p.birth})` : p.name;
+      sel.appendChild(opt);
+    }
+    if (cur && state.people[cur]) sel.value = cur;
+  };
+  fillSelect("marriage-a", "Spouse 1");
+  fillSelect("marriage-b", "Spouse 2");
+  fillSelect("parent-child", "Child");
+  fillSelect("parent-parent", "Parent");
+}
+
+function render() {
+  renderList();
+  renderSelects();
+  renderTree();
+}
+
+// === Forms ===
+let editingPersonId = null;
+
+function startEditPerson(id) {
+  const p = state.people[id];
+  if (!p) return;
+  editingPersonId = id;
+  document.getElementById("person-name").value = p.name;
+  document.getElementById("person-gender").value = p.gender || "unknown";
+  document.getElementById("person-birth").value = p.birth || "";
+  document.getElementById("person-death").value = p.death || "";
+  document.getElementById("person-form-heading").textContent = "Edit person";
+  document.getElementById("person-form-banner-name").textContent = p.name;
+  document.getElementById("person-form-banner").classList.add("visible");
+  document.getElementById("person-form-submit").textContent = "Save changes";
+  document.getElementById("person-form-cancel").style.display = "";
+  document.getElementById("person-name").focus();
+  document.getElementById("person-name").select();
+}
+
+function endEditMode() {
+  editingPersonId = null;
+  document.getElementById("add-person-form").reset();
+  document.getElementById("person-form-heading").textContent = "Add a person";
+  document.getElementById("person-form-banner").classList.remove("visible");
+  document.getElementById("person-form-submit").textContent = "Add person";
+  document.getElementById("person-form-cancel").style.display = "none";
+}
+
+function updatePerson(id, fields) {
+  const p = state.people[id];
+  if (!p) return;
+  p.name = (fields.name || "").trim() || p.name;
+  p.gender = fields.gender || "unknown";
+  p.birth = (fields.birth || "").trim();
+  p.death = (fields.death || "").trim();
+  saveState();
+}
+
+document.getElementById("add-person-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("person-name").value.trim();
+  if (!name) return;
+  const fields = {
+    name,
+    gender: document.getElementById("person-gender").value,
+    birth: document.getElementById("person-birth").value,
+    death: document.getElementById("person-death").value,
+  };
+  if (editingPersonId) {
+    updatePerson(editingPersonId, fields);
+    endEditMode();
+  } else {
+    addPerson(fields);
+    e.target.reset();
+    document.getElementById("person-name").focus();
+  }
+  render();
+});
+
+document.getElementById("person-form-cancel").addEventListener("click", () => {
+  endEditMode();
+});
+
+document.getElementById("add-marriage-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  addMarriage(
+    document.getElementById("marriage-a").value,
+    document.getElementById("marriage-b").value
+  );
+  e.target.reset();
+  render();
+});
+
+document.getElementById("add-parent-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  addParent(
+    document.getElementById("parent-child").value,
+    document.getElementById("parent-parent").value
+  );
+  e.target.reset();
+  render();
+});
+
+document.getElementById("export-btn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "family-tree.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+// === Image export ===
+// CSS rules used by the rendered SVG. Inlined into the exported file so the
+// image looks the same whether opened in a browser, editor, or pasted into a
+// document — the original stylesheet wouldn't travel with the SVG otherwise.
+const SVG_EXPORT_STYLES = `
+  .person-node rect { stroke: #1e293b; stroke-width: 1.5; }
+  .person-node.male rect   { fill: #dbeafe; stroke: #1d4ed8; }
+  .person-node.female rect { fill: #fce7f3; stroke: #be185d; }
+  .person-node.unknown rect{ fill: #f1f5f9; stroke: #475569; }
+  .person-node text.name {
+    font-size: 13px; font-weight: 600; text-anchor: middle; fill: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .person-node text.dates {
+    font-size: 11px; text-anchor: middle; fill: #475569;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  path.parent-link { fill: none; stroke: #475569; stroke-width: 1.5; }
+  line.spouse-link { fill: none; stroke: #be185d; stroke-width: 2; stroke-dasharray: 5 3; }
+`;
+
+function buildExportableSVG() {
+  const live = document.getElementById("tree");
+  if (!live || !live.firstChild) return null;
+  const clone = live.cloneNode(true);
+  // Use intrinsic dimensions, ignore zoom level on screen.
+  const vb = (live.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+  const w = vb[2] || parseFloat(live.getAttribute("width")) || 0;
+  const h = vb[3] || parseFloat(live.getAttribute("height")) || 0;
+  if (!w || !h) return null;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", w);
+  clone.setAttribute("height", h);
+  clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  // Solid background so the image isn't transparent in viewers/docs.
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bg.setAttribute("x", 0); bg.setAttribute("y", 0);
+  bg.setAttribute("width", w); bg.setAttribute("height", h);
+  bg.setAttribute("fill", "#ffffff");
+  clone.insertBefore(bg, clone.firstChild);
+  // Inline the styles so the export is self-contained.
+  const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  style.textContent = SVG_EXPORT_STYLES;
+  clone.insertBefore(style, clone.firstChild);
+  const xml = new XMLSerializer().serializeToString(clone);
+  return { xml, width: w, height: h };
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("export-svg-btn").addEventListener("click", () => {
+  const out = buildExportableSVG();
+  if (!out) { alert("Nothing to export — add some people first."); return; }
+  const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n', out.xml], {
+    type: "image/svg+xml;charset=utf-8",
+  });
+  downloadBlob(blob, "family-tree.svg");
+});
+
+document.getElementById("export-png-btn").addEventListener("click", () => {
+  const out = buildExportableSVG();
+  if (!out) { alert("Nothing to export — add some people first."); return; }
+  // Render at 2x for a crisper image on retina/zoomed displays.
+  const scale = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(out.width * scale);
+  canvas.height = Math.ceil(out.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const img = new Image();
+  const svgBlob = new Blob([out.xml], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob((blob) => {
+      if (!blob) { alert("Couldn't render PNG."); return; }
+      downloadBlob(blob, "family-tree.png");
+    }, "image/png");
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    alert("Couldn't render PNG. Try Save as SVG instead.");
+  };
+  img.src = url;
+});
+
+document.getElementById("import-btn").addEventListener("click", () =>
+  document.getElementById("import-file").click()
+);
+document.getElementById("import-file").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data || !data.people) throw new Error("Not a family-tree file.");
+      state = data;
+      if (!state.nextId) {
+        const ids = Object.keys(state.people)
+          .map((id) => parseInt(String(id).replace(/\D/g, ""), 10) || 0);
+        state.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
+      }
+      saveState();
+      render();
+    } catch (err) {
+      alert("Couldn't import that file: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+document.getElementById("clear-btn").addEventListener("click", () => {
+  if (!Object.keys(state.people).length) return;
+  if (confirm("Delete every person and start over?")) {
+    state = { people: {}, nextId: 1 };
+    saveState();
+    render();
+  }
+});
+
+document.getElementById("seed-btn").addEventListener("click", () => {
+  if (
+    Object.keys(state.people).length &&
+    !confirm("Replace the current tree with a sample family?")
+  ) return;
+  state = { people: {}, nextId: 1 };
+  const grandpa = addPerson({ name: "Arthur Smith", gender: "male", birth: "1925", death: "1998" });
+  const grandma = addPerson({ name: "Mary Smith", gender: "female", birth: "1928", death: "2005" });
+  addMarriage(grandpa, grandma);
+
+  const dad = addPerson({ name: "John Smith", gender: "male", birth: "1955" });
+  const mom = addPerson({ name: "Linda Smith", gender: "female", birth: "1957" });
+  addMarriage(dad, mom);
+  addParent(dad, grandpa);
+  addParent(dad, grandma);
+
+  const aunt = addPerson({ name: "Susan Smith", gender: "female", birth: "1960" });
+  addParent(aunt, grandpa);
+  addParent(aunt, grandma);
+
+  const uncleHusband = addPerson({ name: "Robert Lee", gender: "male", birth: "1958" });
+  addMarriage(aunt, uncleHusband);
+
+  const me = addPerson({ name: "Alice Smith", gender: "female", birth: "1985" });
+  addParent(me, dad);
+  addParent(me, mom);
+
+  const bro = addPerson({ name: "Mark Smith", gender: "male", birth: "1988" });
+  addParent(bro, dad);
+  addParent(bro, mom);
+
+  const cousin = addPerson({ name: "Emily Lee", gender: "female", birth: "1990" });
+  addParent(cousin, aunt);
+  addParent(cousin, uncleHusband);
+
+  const myHusband = addPerson({ name: "David Brown", gender: "male", birth: "1984" });
+  addMarriage(me, myHusband);
+
+  const kid1 = addPerson({ name: "Sophie Brown", gender: "female", birth: "2015" });
+  addParent(kid1, me);
+  addParent(kid1, myHusband);
+
+  saveState();
+  render();
+});
+
+// === Zoom ===
+function applyZoom() {
+  const layout = computeLayout();
+  if (!layout.width) return;
+  const svg = document.getElementById("tree");
+  const w = layout.width + MARGIN * 2;
+  const h = layout.height + MARGIN * 2;
+  svg.setAttribute("width", w * zoom);
+  svg.setAttribute("height", h * zoom);
+}
+document.getElementById("zoom-in").onclick = () => { zoom = Math.min(2, zoom + 0.1); applyZoom(); };
+document.getElementById("zoom-out").onclick = () => { zoom = Math.max(0.4, zoom - 0.1); applyZoom(); };
+document.getElementById("zoom-reset").onclick = () => { zoom = 1; applyZoom(); };
+
+render();
+</script>
+</body>
+</html>
