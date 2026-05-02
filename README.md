@@ -7,9 +7,15 @@ browser.
 
 ## Features
 
-- **Add, edit, delete people** — name, gender, optional birth/death years.
-- **Record marriages** — including multiple marriages for one person; both
-  spouses are placed adjacent on the same row.
+- **Add, edit, delete people** — name, gender, birth/death dates and
+  places, free-form notes, optional photo. Editing opens a modal so the
+  rich fields don't crowd the inline add form.
+- **Multiple saved trees** — keep separate trees in one workspace
+  (e.g. one per branch of the family). Switch between them from the
+  picker at the top of the sidebar.
+- **Record marriages** — including multiple marriages for one person;
+  all married-in spouses are placed in a single row centred on their
+  shared partner, so each marriage gets its own short line.
 - **Record parent → child links** — up to two parents per child, with a
   cycle check so a descendant can't be assigned as their own ancestor.
 - **Automatic layout**:
@@ -18,11 +24,20 @@ browser.
     gap.
   - Bridge marriages (where each spouse has their own ancestral subtree)
     pull the bridge people to adjacent inner edges of their families.
-  - A spouse-chain (e.g. one person married to two others) is placed in a
-    single row, with two short marriage lines fanning out from the centre.
+  - Long-distance marriage lines route as arcs above (or below) the row,
+    so they don't visually cut through unrelated boxes.
   - Each parent → child connection is drawn as its own smooth S-curve, so a
     couple-shared child and a single-parent child of the same person read
     as visually distinct lineages instead of merging into one structure.
+  - Siblings are sorted by birth year when dates are recorded; oldest
+    sits on the left.
+- **Search the people list** by name, with `/` as a keyboard shortcut.
+- **Pan the canvas** by click-and-drag (or single-finger drag on touch
+  devices). Scroll bars and the zoom toolbar still work too.
+- **Mobile-friendly** — sidebar collapses to a slide-in drawer on narrow
+  screens, with touch-sized inputs and a single-column modal.
+- **Keyboard shortcuts**: `/` to search, `+` `-` `0` to zoom, `Esc` to
+  close the modal or sidebar drawer, `Ctrl/Cmd+S` to confirm save.
 - **Persistence** — state auto-saves to `localStorage` and survives reloads.
 - **Import / Export JSON** — share or back up your tree.
 - **Save as PNG / SVG** — exports the whole canvas (not just the visible
@@ -49,8 +64,11 @@ browser.
 
 The tree is stored as a single JSON object:
 
+A single tree is shaped like:
+
 ```json
 {
+  "name": "My family",
   "people": {
     "p1": {
       "id": "p1",
@@ -58,12 +76,28 @@ The tree is stored as a single JSON object:
       "gender": "female",
       "birth": "1950",
       "death": "",
+      "birthPlace": "Boston, MA",
+      "deathPlace": "",
+      "notes": "",
+      "photo": "",
       "parents": ["p2", "p3"],
       "children": ["p4"],
       "spouses": ["p5"]
     }
   },
   "nextId": 6
+}
+```
+
+Internally the workspace wraps any number of trees:
+
+```json
+{
+  "currentTreeId": "tree-1",
+  "trees": {
+    "tree-1": { "name": "Maternal side", "people": {…}, "nextId": 6 },
+    "tree-2": { "name": "Paternal side", "people": {…}, "nextId": 12 }
+  }
 }
 ```
 

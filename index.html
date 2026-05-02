@@ -83,7 +83,11 @@
     background-size: 24px 24px;
     background-color: #fcfcfd;
     position: relative;
+    cursor: grab;
+    overscroll-behavior: contain;
+    touch-action: none;
   }
+  .canvas-wrap.dragging { cursor: grabbing; }
   svg#tree { display: block; }
 
   .person-node { cursor: default; }
@@ -114,7 +118,8 @@
     stroke: #475569;
     stroke-width: 1.5;
   }
-  line.spouse-link {
+  line.spouse-link, path.spouse-link {
+    fill: none;
     stroke: #be185d;
     stroke-width: 2;
     stroke-dasharray: 5 3;
@@ -178,6 +183,208 @@
   }
   .form-banner.visible { display: block; }
   .form-banner strong { font-weight: 600; }
+  .hint-line { font-size: 11px; color: #94a3b8; margin: 6px 0 0; }
+  .hint-line strong { color: #475569; }
+
+  /* Modal editor */
+  dialog#person-modal {
+    border: none;
+    border-radius: 10px;
+    padding: 0;
+    width: min(560px, 92vw);
+    max-height: 88vh;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  dialog#person-modal::backdrop {
+    background: rgba(15, 23, 42, 0.4);
+  }
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+    max-height: 88vh;
+  }
+  .modal-form header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-form header h2 { margin: 0; font-size: 16px; }
+  .modal-form header .close-x {
+    width: 30px; height: 30px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 20px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .modal-form header .close-x:hover { background: #f1f5f9; }
+  .modal-form .body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .modal-form .body label {
+    font-size: 13px;
+    color: #475569;
+    padding-top: 7px;
+  }
+  .modal-form .body input,
+  .modal-form .body select,
+  .modal-form .body textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    background: white;
+  }
+  .modal-form .body input:focus,
+  .modal-form .body select:focus,
+  .modal-form .body textarea:focus {
+    outline: 2px solid #3b82f6;
+    outline-offset: -1px;
+    border-color: transparent;
+  }
+  .modal-form .body textarea { resize: vertical; min-height: 80px; }
+  .modal-form .body .hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+  .modal-form footer {
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #f8fafc;
+  }
+  .modal-form footer button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .modal-form footer .save { background: #2563eb; color: white; }
+  .modal-form footer .save:hover { background: #1d4ed8; }
+  .modal-form footer .cancel { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .modal-form footer .cancel:hover { background: #e2e8f0; }
+
+  .photo-block { display: flex; gap: 10px; align-items: flex-start; }
+  .photo-preview {
+    width: 84px; height: 84px;
+    border-radius: 8px;
+    background: #f1f5f9 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2394a3b8"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>') center/40px no-repeat;
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .photo-controls { display: flex; flex-direction: column; gap: 6px; }
+  .photo-controls button {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    background: white;
+    cursor: pointer;
+  }
+  .photo-controls button:hover { background: #f1f5f9; }
+  .photo-controls button.danger { color: #b91c1c; border-color: #fca5a5; }
+
+  /* Photo on the SVG node */
+  .person-node image.avatar {
+    clip-path: inset(0 round 6px);
+  }
+
+  /* Person card photo thumbnail in the people list */
+  .person-item .thumb {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    background: #f1f5f9 center/cover no-repeat;
+    flex-shrink: 0;
+    margin-right: 8px;
+    border: 1px solid #e2e8f0;
+  }
+  .person-item .left { display: flex; align-items: center; flex: 1; min-width: 0; }
+  .person-item .left > div { min-width: 0; }
+
+  /* Mobile / touch */
+  .hamburger {
+    display: none;
+    position: absolute;
+    top: 12px; left: 16px;
+    width: 36px; height: 36px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    z-index: 60;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+  }
+  .hamburger span {
+    display: block;
+    width: 18px; height: 2px;
+    background: #475569;
+    border-radius: 2px;
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    z-index: 50;
+  }
+
+  @media (max-width: 768px) {
+    .hamburger { display: flex; }
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: min(320px, 88vw);
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      z-index: 100;
+      box-shadow: 2px 0 16px rgba(0,0,0,0.15);
+    }
+    .app.sidebar-open .sidebar { transform: translateX(0); }
+    .app.sidebar-open .sidebar-overlay { display: block; }
+    .canvas-wrap { width: 100%; }
+    .toolbar { top: 60px; }
+    /* Bigger tap targets and 16px font to stop iOS focus-zoom. */
+    .sidebar input,
+    .sidebar select,
+    .sidebar button {
+      font-size: 16px;
+      padding: 10px 12px;
+    }
+    .person-item button { font-size: 12px; padding: 6px 10px; }
+    dialog#person-modal {
+      width: 96vw;
+      max-height: 92vh;
+    }
+    .modal-form .body {
+      grid-template-columns: 1fr;
+      gap: 4px 0;
+    }
+    .modal-form .body label { padding-top: 12px; font-weight: 600; }
+    .modal-form .body input,
+    .modal-form .body select,
+    .modal-form .body textarea {
+      font-size: 16px;
+      padding: 10px 12px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -186,10 +393,15 @@
     <h1>Family Tree Builder</h1>
     <p class="tag">Add people, then connect them with marriages and parent links.</p>
 
-    <h2 id="person-form-heading">Add a person</h2>
-    <div id="person-form-banner" class="form-banner">
-      Editing <strong id="person-form-banner-name"></strong>
+    <h2>Tree</h2>
+    <select id="tree-picker"></select>
+    <div class="row">
+      <button id="new-tree-btn" class="secondary">New tree</button>
+      <button id="rename-tree-btn" class="secondary">Rename</button>
+      <button id="delete-tree-btn" class="danger">Delete</button>
     </div>
+
+    <h2>Add a person</h2>
     <form id="add-person-form">
       <input type="text" id="person-name" placeholder="Full name" required autocomplete="off">
       <div class="row">
@@ -203,10 +415,8 @@
         <input type="text" id="person-birth" placeholder="Born (e.g. 1950)" autocomplete="off">
         <input type="text" id="person-death" placeholder="Died" autocomplete="off">
       </div>
-      <div class="row">
-        <button type="submit" id="person-form-submit">Add person</button>
-        <button type="button" id="person-form-cancel" class="secondary" style="display:none">Cancel</button>
-      </div>
+      <button type="submit">Add person</button>
+      <p class="hint-line">Click <strong>Edit</strong> on any person below to add a photo, notes, places &amp; full dates.</p>
     </form>
 
     <h2>Marry two people</h2>
@@ -224,6 +434,7 @@
     </form>
 
     <h2>People (<span id="people-count">0</span>)</h2>
+    <input type="search" id="people-search" placeholder="Search by name…" autocomplete="off">
     <div id="people-list"></div>
 
     <h2>Data</h2>
@@ -241,6 +452,10 @@
   </aside>
 
   <main class="canvas-wrap">
+    <button class="hamburger" id="hamburger" aria-label="Toggle sidebar">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
     <div class="toolbar">
       <button id="zoom-out" title="Zoom out">&minus;</button>
       <button id="zoom-reset" title="Reset zoom">&#9711;</button>
@@ -254,11 +469,62 @@
   </main>
 </div>
 
+<dialog id="person-modal">
+  <form id="person-modal-form" class="modal-form">
+    <header>
+      <h2 id="person-modal-title">Edit person</h2>
+      <button type="button" class="close-x" id="person-modal-close" aria-label="Close">&times;</button>
+    </header>
+    <div class="body">
+      <label>Photo</label>
+      <div class="photo-block">
+        <div id="modal-photo-preview" class="photo-preview"></div>
+        <div class="photo-controls">
+          <input type="file" id="modal-photo-file" accept="image/*" style="display:none">
+          <button type="button" id="modal-photo-pick">Choose image…</button>
+          <button type="button" class="danger" id="modal-photo-remove">Remove</button>
+          <div class="hint">JPEG/PNG, ideally under 500&nbsp;KB.</div>
+        </div>
+      </div>
+
+      <label for="modal-name">Name</label>
+      <input id="modal-name" type="text" required>
+
+      <label for="modal-gender">Gender</label>
+      <select id="modal-gender">
+        <option value="unknown">Any / unknown</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+      </select>
+
+      <label for="modal-birth">Born</label>
+      <input id="modal-birth" type="text" placeholder="1950 or 1950-03-15">
+
+      <label for="modal-birth-place">Birthplace</label>
+      <input id="modal-birth-place" type="text" placeholder="City, country">
+
+      <label for="modal-death">Died</label>
+      <input id="modal-death" type="text" placeholder="2010 or 2010-08-01">
+
+      <label for="modal-death-place">Place of death</label>
+      <input id="modal-death-place" type="text">
+
+      <label for="modal-notes">Notes</label>
+      <textarea id="modal-notes" rows="4" placeholder="Anything worth remembering"></textarea>
+    </div>
+    <footer>
+      <button type="button" class="cancel" id="modal-cancel-btn">Cancel</button>
+      <button type="submit" class="save" id="modal-save-btn">Save</button>
+    </footer>
+  </form>
+</dialog>
+
 <script>
 "use strict";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const STORAGE_KEY = "familyTreeBuilder.v1";
+const STORAGE_KEY_V1 = "familyTreeBuilder.v1";
+const STORAGE_KEY = "familyTreeBuilder.v2";
 
 const NODE_W = 150;
 const NODE_H = 60;
@@ -267,23 +533,100 @@ const V_GAP = 90;
 const UNIT = NODE_W + H_GAP;
 const MARGIN = 40;
 
-// === State ===
-let state = loadState();
+// === Workspace (multiple saved trees) ===
+let workspace = loadWorkspace();
+let state = workspace.trees[workspace.currentTreeId];
 let zoom = 1;
 
-function loadState() {
+function freshTree(name) {
+  return { name: name || "Untitled tree", people: {}, nextId: 1 };
+}
+
+function loadWorkspace() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.people) return parsed;
+      if (parsed && parsed.trees && parsed.currentTreeId
+          && parsed.trees[parsed.currentTreeId]) {
+        return parsed;
+      }
     }
   } catch (_) {}
-  return { people: {}, nextId: 1 };
+  // Migrate v1 single-tree storage if present.
+  try {
+    const v1raw = localStorage.getItem(STORAGE_KEY_V1);
+    if (v1raw) {
+      const v1 = JSON.parse(v1raw);
+      if (v1 && v1.people) {
+        const id = "tree-" + Date.now();
+        return {
+          currentTreeId: id,
+          trees: { [id]: { name: "My family", people: v1.people, nextId: v1.nextId || 1 } },
+        };
+      }
+    }
+  } catch (_) {}
+  const id = "tree-" + Date.now();
+  return { currentTreeId: id, trees: { [id]: freshTree("My family") } };
 }
 
+let quotaWarned = false;
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  workspace.trees[workspace.currentTreeId] = state;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+  } catch (err) {
+    if (!quotaWarned) {
+      quotaWarned = true;
+      alert(
+        "Browser storage is full — your latest change couldn't be saved.\n\n" +
+        "This usually means too many photos. Try removing some, or export to JSON " +
+        "as a backup before continuing."
+      );
+    }
+  }
+}
+
+function switchTree(treeId) {
+  if (!workspace.trees[treeId]) return;
+  workspace.currentTreeId = treeId;
+  state = workspace.trees[treeId];
+  saveState();
+  endEditMode();
+  render();
+}
+
+function createTree(name) {
+  const id = "tree-" + Date.now();
+  workspace.trees[id] = freshTree(name);
+  workspace.currentTreeId = id;
+  state = workspace.trees[id];
+  saveState();
+  endEditMode();
+  render();
+}
+
+function renameCurrentTree(name) {
+  if (!name) return;
+  state.name = name;
+  saveState();
+  render();
+}
+
+function deleteCurrentTree() {
+  const ids = Object.keys(workspace.trees);
+  if (ids.length <= 1) {
+    state = freshTree("My family");
+    workspace.trees[workspace.currentTreeId] = state;
+  } else {
+    delete workspace.trees[workspace.currentTreeId];
+    workspace.currentTreeId = Object.keys(workspace.trees)[0];
+    state = workspace.trees[workspace.currentTreeId];
+  }
+  saveState();
+  endEditMode();
+  render();
 }
 
 function newId() {
@@ -291,14 +634,18 @@ function newId() {
 }
 
 // === Mutations ===
-function addPerson({ name, gender, birth, death }) {
+function addPerson(fields) {
   const id = newId();
   state.people[id] = {
     id,
-    name: name.trim(),
-    gender: gender || "unknown",
-    birth: (birth || "").trim(),
-    death: (death || "").trim(),
+    name: (fields.name || "").trim(),
+    gender: fields.gender || "unknown",
+    birth: (fields.birth || "").trim(),
+    death: (fields.death || "").trim(),
+    birthPlace: (fields.birthPlace || "").trim(),
+    deathPlace: (fields.deathPlace || "").trim(),
+    notes: (fields.notes || "").trim(),
+    photo: fields.photo || "",
     parents: [],
     children: [],
     spouses: [],
@@ -374,6 +721,15 @@ function isDescendant(maybeDesc, ancestor) {
 function isMarriedIn(p) {
   if (!p) return false;
   return !p.parents.some(pid => state.people[pid]);
+}
+
+// Best-effort year extraction. Accepts "1950", "1950-03-15", or any
+// free-form text containing a 4-digit year. Returns Infinity for missing
+// or unparseable values so they sort to the end.
+function birthYear(p) {
+  if (!p || !p.birth) return Infinity;
+  const m = String(p.birth).match(/\d{4}/);
+  return m ? parseInt(m[0], 10) : Infinity;
 }
 
 function spouseDrawnNextTo(p, spouseId) {
@@ -597,10 +953,15 @@ function computeLayout() {
   }
   function sortKids(kids, parent) {
     const rid = personRoot[parent.id];
-    if (!rid) return kids;
-    return kids.slice().sort((a, b) =>
-      orderHint(a, rid) - orderHint(b, rid)
-    );
+    return kids.slice().sort((a, b) => {
+      // Bridge-marriage placement wins; birth order is the tiebreaker so
+      // that within a sibling group, oldest sits on the left.
+      if (rid) {
+        const h = orderHint(a, rid) - orderHint(b, rid);
+        if (h !== 0) return h;
+      }
+      return birthYear(a) - birthYear(b);
+    });
   }
 
   function subtreeWidth(p, visiting) {
@@ -747,7 +1108,11 @@ function renderTree() {
     root.appendChild(el("path", { d, class: "parent-link" }));
   }
 
-  // Spouse links
+  // Spouse links. Adjacent partners get a short straight line between
+  // their inner edges. When spouses are far apart (typically a "bridge"
+  // marriage between two ancestral subtrees), route the connection as a
+  // gentle arc that escapes into the empty band above (or below) the row,
+  // so the line doesn't cut visually through unrelated boxes on the way.
   const drawn = new Set();
   for (const p of people) {
     const pp = layout.positions[p.id];
@@ -758,15 +1123,34 @@ function renderTree() {
       const key = [p.id, sid].sort().join("|");
       if (drawn.has(key)) continue;
       drawn.add(key);
-      root.appendChild(
-        el("line", {
-          x1: pp.x + NODE_W,
-          y1: pp.y + NODE_H / 2,
-          x2: ss.x,
-          y2: ss.y + NODE_H / 2,
-          class: "spouse-link",
-        })
-      );
+
+      // Order left/right.
+      const left  = pp.x <= ss.x ? pp : ss;
+      const right = pp.x <= ss.x ? ss : pp;
+      const x1 = left.x + NODE_W;
+      const y1 = left.y + NODE_H / 2;
+      const x2 = right.x;
+      const y2 = right.y + NODE_H / 2;
+      const dx = x2 - x1;
+
+      if (dx <= UNIT * 0.6) {
+        // Adjacent boxes — short straight stroke.
+        root.appendChild(el("line", {
+          x1, y1, x2, y2, class: "spouse-link",
+        }));
+      } else {
+        // Long-distance marriage. Arc UP normally, DOWN if we're already
+        // at the top row (so the curve stays on canvas).
+        const arcUp = (pp.gen || 0) > 0;
+        const peakY = arcUp
+          ? Math.min(y1, y2) - V_GAP * 0.45
+          : Math.max(y1, y2) + NODE_H / 2 + V_GAP * 0.45;
+        const cpX = (x1 + x2) / 2;
+        const d = `M ${x1} ${y1} Q ${cpX} ${peakY} ${x2} ${y2}`;
+        root.appendChild(el("path", {
+          d, class: "spouse-link", fill: "none",
+        }));
+      }
     }
   }
 
@@ -779,16 +1163,46 @@ function renderTree() {
       transform: `translate(${pos.x},${pos.y})`,
     });
     g.appendChild(el("rect", { width: NODE_W, height: NODE_H, rx: 8 }));
+
     const hasDates = p.birth || p.death;
+    const photoSize = NODE_H - 16;
+    const photoX = 8;
+    const photoY = 8;
+    const textX = p.photo ? photoX + photoSize + 8 : NODE_W / 2;
+    const textAnchor = p.photo ? "start" : "middle";
+    const textRightEdge = NODE_W - 8;
+    const textCenterIfPhoto = (textX + textRightEdge) / 2;
+
+    if (p.photo) {
+      const img = el("image", {
+        x: photoX, y: photoY,
+        width: photoSize, height: photoSize,
+        class: "avatar",
+        preserveAspectRatio: "xMidYMid slice",
+      });
+      img.setAttributeNS("http://www.w3.org/1999/xlink", "href", p.photo);
+      img.setAttribute("href", p.photo);
+      g.appendChild(img);
+    }
+
     const nameY = hasDates ? 26 : 36;
-    const nameText = el("text", { x: NODE_W / 2, y: nameY, class: "name" });
+    const nameText = el("text", {
+      x: p.photo ? textCenterIfPhoto : NODE_W / 2,
+      y: nameY,
+      class: "name",
+    });
     nameText.textContent = p.name;
     g.appendChild(nameText);
     if (hasDates) {
-      const dates = el("text", { x: NODE_W / 2, y: 44, class: "dates" });
+      const dates = el("text", {
+        x: p.photo ? textCenterIfPhoto : NODE_W / 2,
+        y: 44,
+        class: "dates",
+      });
       dates.textContent = `${p.birth || "?"} – ${p.death || ""}`.trim();
       g.appendChild(dates);
     }
+
     const title = el("title");
     title.textContent = describePerson(p);
     g.appendChild(title);
@@ -798,7 +1212,10 @@ function renderTree() {
 
 function describePerson(p) {
   const lines = [p.name];
-  if (p.birth || p.death) lines.push(`${p.birth || "?"} – ${p.death || ""}`.trim());
+  const dates = `${p.birth || "?"} – ${p.death || ""}`.trim();
+  if (p.birth || p.death) lines.push(dates);
+  if (p.birthPlace) lines.push("Born: " + p.birthPlace);
+  if (p.deathPlace) lines.push("Died: " + p.deathPlace);
   if (p.spouses.length) {
     const names = p.spouses.map(s => state.people[s] && state.people[s].name).filter(Boolean);
     if (names.length) lines.push("Spouse: " + names.join(", "));
@@ -811,26 +1228,49 @@ function describePerson(p) {
     const names = p.children.map(s => state.people[s] && state.people[s].name).filter(Boolean);
     if (names.length) lines.push("Children: " + names.join(", "));
   }
+  if (p.notes) lines.push("\n" + p.notes);
   return lines.join("\n");
 }
+
+let peopleSearchQuery = "";
 
 function renderList() {
   const list = document.getElementById("people-list");
   list.innerHTML = "";
-  const people = Object.values(state.people).sort((a, b) =>
+  const all = Object.values(state.people).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
-  document.getElementById("people-count").textContent = people.length;
-  if (!people.length) {
+  document.getElementById("people-count").textContent = all.length;
+  const q = peopleSearchQuery.trim().toLowerCase();
+  const people = q
+    ? all.filter(p => (p.name || "").toLowerCase().includes(q))
+    : all;
+  if (!all.length) {
     const empty = document.createElement("div");
     empty.className = "empty-list";
     empty.textContent = "No people yet.";
     list.appendChild(empty);
     return;
   }
+  if (!people.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-list";
+    empty.textContent = `No matches for "${peopleSearchQuery}".`;
+    list.appendChild(empty);
+    return;
+  }
   for (const p of people) {
     const row = document.createElement("div");
     row.className = "person-item";
+
+    const left = document.createElement("div");
+    left.className = "left";
+    if (p.photo) {
+      const thumb = document.createElement("div");
+      thumb.className = "thumb";
+      thumb.style.backgroundImage = `url(${JSON.stringify(p.photo)})`;
+      left.appendChild(thumb);
+    }
     const info = document.createElement("div");
     const main = document.createElement("strong");
     main.textContent = p.name;
@@ -845,21 +1285,23 @@ function renderList() {
       meta.textContent = bits.join(" · ");
       info.appendChild(meta);
     }
-    row.appendChild(info);
+    left.appendChild(info);
+    row.appendChild(left);
+
     const actions = document.createElement("div");
     actions.className = "actions";
     const edit = document.createElement("button");
     edit.textContent = "Edit";
     edit.className = "edit-btn";
     edit.title = "Edit this person";
-    edit.onclick = () => startEditPerson(p.id);
+    edit.onclick = () => openPersonModal(p.id);
     actions.appendChild(edit);
     const del = document.createElement("button");
     del.textContent = "Delete";
     del.title = "Remove this person";
     del.onclick = () => {
       if (confirm(`Remove ${p.name} from the tree?`)) {
-        if (editingPersonId === p.id) endEditMode();
+        if (editingPersonId === p.id) closePersonModal();
         deletePerson(p.id);
         render();
       }
@@ -896,7 +1338,23 @@ function renderSelects() {
   fillSelect("parent-parent", "Parent");
 }
 
+function renderTreePicker() {
+  const sel = document.getElementById("tree-picker");
+  if (!sel) return;
+  sel.innerHTML = "";
+  const entries = Object.entries(workspace.trees)
+    .sort((a, b) => (a[1].name || "").localeCompare(b[1].name || ""));
+  for (const [id, tree] of entries) {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = tree.name || "(untitled)";
+    sel.appendChild(opt);
+  }
+  sel.value = workspace.currentTreeId;
+}
+
 function render() {
+  renderTreePicker();
   renderList();
   renderSelects();
   renderTree();
@@ -904,32 +1362,7 @@ function render() {
 
 // === Forms ===
 let editingPersonId = null;
-
-function startEditPerson(id) {
-  const p = state.people[id];
-  if (!p) return;
-  editingPersonId = id;
-  document.getElementById("person-name").value = p.name;
-  document.getElementById("person-gender").value = p.gender || "unknown";
-  document.getElementById("person-birth").value = p.birth || "";
-  document.getElementById("person-death").value = p.death || "";
-  document.getElementById("person-form-heading").textContent = "Edit person";
-  document.getElementById("person-form-banner-name").textContent = p.name;
-  document.getElementById("person-form-banner").classList.add("visible");
-  document.getElementById("person-form-submit").textContent = "Save changes";
-  document.getElementById("person-form-cancel").style.display = "";
-  document.getElementById("person-name").focus();
-  document.getElementById("person-name").select();
-}
-
-function endEditMode() {
-  editingPersonId = null;
-  document.getElementById("add-person-form").reset();
-  document.getElementById("person-form-heading").textContent = "Add a person";
-  document.getElementById("person-form-banner").classList.remove("visible");
-  document.getElementById("person-form-submit").textContent = "Add person";
-  document.getElementById("person-form-cancel").style.display = "none";
-}
+let modalPhotoData = "";
 
 function updatePerson(id, fields) {
   const p = state.people[id];
@@ -938,32 +1371,136 @@ function updatePerson(id, fields) {
   p.gender = fields.gender || "unknown";
   p.birth = (fields.birth || "").trim();
   p.death = (fields.death || "").trim();
+  if ("birthPlace" in fields) p.birthPlace = (fields.birthPlace || "").trim();
+  if ("deathPlace" in fields) p.deathPlace = (fields.deathPlace || "").trim();
+  if ("notes" in fields) p.notes = (fields.notes || "").trim();
+  if ("photo" in fields) p.photo = fields.photo || "";
   saveState();
+}
+
+function openPersonModal(id) {
+  const p = state.people[id];
+  if (!p) return;
+  editingPersonId = id;
+  modalPhotoData = p.photo || "";
+  document.getElementById("person-modal-title").textContent = "Edit " + p.name;
+  document.getElementById("modal-name").value = p.name || "";
+  document.getElementById("modal-gender").value = p.gender || "unknown";
+  document.getElementById("modal-birth").value = p.birth || "";
+  document.getElementById("modal-birth-place").value = p.birthPlace || "";
+  document.getElementById("modal-death").value = p.death || "";
+  document.getElementById("modal-death-place").value = p.deathPlace || "";
+  document.getElementById("modal-notes").value = p.notes || "";
+  updateModalPhotoPreview();
+  const dlg = document.getElementById("person-modal");
+  if (typeof dlg.showModal === "function") dlg.showModal();
+  else dlg.setAttribute("open", "");
+  setTimeout(() => document.getElementById("modal-name").focus(), 50);
+}
+
+function closePersonModal() {
+  editingPersonId = null;
+  modalPhotoData = "";
+  const dlg = document.getElementById("person-modal");
+  if (typeof dlg.close === "function" && dlg.open) dlg.close();
+  else dlg.removeAttribute("open");
+}
+
+// Endpoint kept around so other code (delete, switchTree, etc.) can ensure
+// the modal isn't left open against a person who no longer exists.
+function endEditMode() { closePersonModal(); }
+
+function updateModalPhotoPreview() {
+  const preview = document.getElementById("modal-photo-preview");
+  if (modalPhotoData) {
+    preview.style.backgroundImage = `url(${JSON.stringify(modalPhotoData)})`;
+    preview.style.backgroundSize = "cover";
+  } else {
+    preview.style.backgroundImage = "";
+    preview.style.backgroundSize = "";
+  }
 }
 
 document.getElementById("add-person-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = document.getElementById("person-name").value.trim();
   if (!name) return;
-  const fields = {
+  addPerson({
     name,
     gender: document.getElementById("person-gender").value,
     birth: document.getElementById("person-birth").value,
     death: document.getElementById("person-death").value,
-  };
-  if (editingPersonId) {
-    updatePerson(editingPersonId, fields);
-    endEditMode();
-  } else {
-    addPerson(fields);
-    e.target.reset();
-    document.getElementById("person-name").focus();
-  }
+  });
+  e.target.reset();
+  document.getElementById("person-name").focus();
   render();
 });
 
-document.getElementById("person-form-cancel").addEventListener("click", () => {
-  endEditMode();
+document.getElementById("person-modal-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!editingPersonId) return;
+  updatePerson(editingPersonId, {
+    name: document.getElementById("modal-name").value,
+    gender: document.getElementById("modal-gender").value,
+    birth: document.getElementById("modal-birth").value,
+    birthPlace: document.getElementById("modal-birth-place").value,
+    death: document.getElementById("modal-death").value,
+    deathPlace: document.getElementById("modal-death-place").value,
+    notes: document.getElementById("modal-notes").value,
+    photo: modalPhotoData,
+  });
+  closePersonModal();
+  render();
+});
+
+document.getElementById("modal-cancel-btn").addEventListener("click", closePersonModal);
+document.getElementById("person-modal-close").addEventListener("click", closePersonModal);
+document.getElementById("person-modal").addEventListener("cancel", (e) => {
+  // Native ESC dispatches a 'cancel' event on <dialog>; clean up our state.
+  closePersonModal();
+});
+
+document.getElementById("modal-photo-pick").addEventListener("click", () => {
+  document.getElementById("modal-photo-file").click();
+});
+document.getElementById("modal-photo-remove").addEventListener("click", () => {
+  modalPhotoData = "";
+  updateModalPhotoPreview();
+});
+document.getElementById("modal-photo-file").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  if (!/^image\//.test(file.type)) {
+    alert("That doesn't look like an image file.");
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    if (!confirm("This image is over 2 MB and may not save reliably in the browser. Continue anyway?")) return;
+  }
+  // Re-encode to a smaller JPEG for sane localStorage usage.
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 320; // px on the longer side; plenty for the SVG node and list thumb
+      let w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w >= h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      modalPhotoData = canvas.toDataURL("image/jpeg", 0.85);
+      updateModalPhotoPreview();
+    };
+    img.onerror = () => alert("Couldn't decode that image.");
+    img.src = ev.target.result;
+  };
+  reader.onerror = () => alert("Couldn't read that file.");
+  reader.readAsDataURL(file);
 });
 
 document.getElementById("add-marriage-form").addEventListener("submit", (e) => {
@@ -991,7 +1528,8 @@ document.getElementById("export-btn").addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "family-tree.json";
+  const safe = (state.name || "family-tree").replace(/[^a-z0-9-_ ]/gi, "").trim() || "family-tree";
+  a.download = safe + ".json";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1016,7 +1554,7 @@ const SVG_EXPORT_STYLES = `
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   }
   path.parent-link { fill: none; stroke: #475569; stroke-width: 1.5; }
-  line.spouse-link { fill: none; stroke: #be185d; stroke-width: 2; stroke-dasharray: 5 3; }
+  line.spouse-link, path.spouse-link { fill: none; stroke: #be185d; stroke-width: 2; stroke-dasharray: 5 3; }
 `;
 
 function buildExportableSVG() {
@@ -1106,12 +1644,18 @@ document.getElementById("import-file").addEventListener("change", (e) => {
     try {
       const data = JSON.parse(ev.target.result);
       if (!data || !data.people) throw new Error("Not a family-tree file.");
-      state = data;
-      if (!state.nextId) {
-        const ids = Object.keys(state.people)
-          .map((id) => parseInt(String(id).replace(/\D/g, ""), 10) || 0);
-        state.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
+      const treeName = data.name || file.name.replace(/\.json$/i, "") || "Imported tree";
+      const id = "tree-" + Date.now();
+      let nextId = data.nextId;
+      if (!nextId) {
+        const ids = Object.keys(data.people)
+          .map((pid) => parseInt(String(pid).replace(/\D/g, ""), 10) || 0);
+        nextId = (ids.length ? Math.max(...ids) : 0) + 1;
       }
+      workspace.trees[id] = { name: treeName, people: data.people, nextId };
+      workspace.currentTreeId = id;
+      state = workspace.trees[id];
+      endEditMode();
       saveState();
       render();
     } catch (err) {
@@ -1122,10 +1666,41 @@ document.getElementById("import-file").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
+// === People list search ===
+document.getElementById("people-search").addEventListener("input", (e) => {
+  peopleSearchQuery = e.target.value || "";
+  renderList();
+});
+
+// === Tree picker ===
+document.getElementById("tree-picker").addEventListener("change", (e) => {
+  switchTree(e.target.value);
+});
+document.getElementById("new-tree-btn").addEventListener("click", () => {
+  const name = prompt("Name for the new tree?", "Untitled tree");
+  if (name === null) return;
+  createTree(name.trim() || "Untitled tree");
+});
+document.getElementById("rename-tree-btn").addEventListener("click", () => {
+  const name = prompt("Rename this tree:", state.name || "");
+  if (name === null) return;
+  const trimmed = name.trim();
+  if (trimmed) renameCurrentTree(trimmed);
+});
+document.getElementById("delete-tree-btn").addEventListener("click", () => {
+  const treeCount = Object.keys(workspace.trees).length;
+  const msg = treeCount === 1
+    ? "Delete every person in this tree?"
+    : `Delete the tree "${state.name}"? This can't be undone.`;
+  if (!confirm(msg)) return;
+  deleteCurrentTree();
+});
+
 document.getElementById("clear-btn").addEventListener("click", () => {
   if (!Object.keys(state.people).length) return;
   if (confirm("Delete every person and start over?")) {
-    state = { people: {}, nextId: 1 };
+    state.people = {};
+    state.nextId = 1;
     saveState();
     render();
   }
@@ -1190,6 +1765,138 @@ function applyZoom() {
 document.getElementById("zoom-in").onclick = () => { zoom = Math.min(2, zoom + 0.1); applyZoom(); };
 document.getElementById("zoom-out").onclick = () => { zoom = Math.max(0.4, zoom - 0.1); applyZoom(); };
 document.getElementById("zoom-reset").onclick = () => { zoom = 1; applyZoom(); };
+
+// === Hamburger / mobile sidebar ===
+(function setupSidebarToggle() {
+  const app = document.querySelector(".app");
+  const ham = document.getElementById("hamburger");
+  const overlay = document.getElementById("sidebar-overlay");
+  if (!app || !ham || !overlay) return;
+  function close() { app.classList.remove("sidebar-open"); }
+  ham.addEventListener("click", () => app.classList.toggle("sidebar-open"));
+  overlay.addEventListener("click", close);
+  // Close the drawer when the viewport widens past the breakpoint, so we
+  // don't end up with a stuck "open" class on desktop.
+  const mq = window.matchMedia("(min-width: 769px)");
+  if (mq.addEventListener) mq.addEventListener("change", (e) => { if (e.matches) close(); });
+})();
+
+// === Keyboard shortcuts ===
+document.addEventListener("keydown", (e) => {
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+  if (e.key === "/" && !inField && !e.ctrlKey && !e.metaKey) {
+    const search = document.getElementById("people-search");
+    if (search) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    }
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+    // Prevent the browser's "save page" dialog — state is already auto-saved
+    // to localStorage on every change, so this is just feedback.
+    e.preventDefault();
+    flashToast("Saved");
+    return;
+  }
+
+  if (e.key === "Escape") {
+    const dlg = document.getElementById("person-modal");
+    if (dlg && dlg.open) return; // <dialog> closes itself.
+    document.querySelector(".app").classList.remove("sidebar-open");
+    if (document.activeElement === document.getElementById("people-search")) {
+      document.getElementById("people-search").blur();
+    }
+  }
+
+  // "+" / "-" zoom (ignore when typing).
+  if (!inField) {
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      document.getElementById("zoom-in").click();
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      document.getElementById("zoom-out").click();
+    } else if (e.key === "0" && !e.ctrlKey && !e.metaKey) {
+      document.getElementById("zoom-reset").click();
+    }
+  }
+});
+
+let toastTimer = null;
+function flashToast(msg) {
+  let t = document.getElementById("flash-toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "flash-toast";
+    t.style.cssText =
+      "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);" +
+      "background:#0f172a;color:white;padding:8px 16px;border-radius:6px;" +
+      "font-size:13px;z-index:1000;opacity:0;transition:opacity 0.2s;" +
+      "pointer-events:none;";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.opacity = "0"; }, 1200);
+}
+
+// === Pan by drag (mouse + single-finger touch) ===
+(function setupPanDrag() {
+  const wrap = document.querySelector(".canvas-wrap");
+  if (!wrap) return;
+  let dragging = false;
+  let startX = 0, startY = 0, startScrollX = 0, startScrollY = 0;
+
+  function shouldIgnore(target) {
+    return !!(target && target.closest && target.closest(".toolbar, button, input, select, textarea"));
+  }
+
+  wrap.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (shouldIgnore(e.target)) return;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    startScrollX = wrap.scrollLeft; startScrollY = wrap.scrollTop;
+    wrap.classList.add("dragging");
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    wrap.scrollLeft = startScrollX - (e.clientX - startX);
+    wrap.scrollTop  = startScrollY - (e.clientY - startY);
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    wrap.classList.remove("dragging");
+  });
+
+  // Touch: single-finger pan. Pinch-zoom is left to the browser by ignoring
+  // multi-touch gestures here.
+  wrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    if (shouldIgnore(e.target)) return;
+    const t = e.touches[0];
+    dragging = true;
+    startX = t.clientX; startY = t.clientY;
+    startScrollX = wrap.scrollLeft; startScrollY = wrap.scrollTop;
+  }, { passive: true });
+  wrap.addEventListener("touchmove", (e) => {
+    if (!dragging || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    wrap.scrollLeft = startScrollX - (t.clientX - startX);
+    wrap.scrollTop  = startScrollY - (t.clientY - startY);
+  }, { passive: true });
+  function endTouch() { dragging = false; }
+  wrap.addEventListener("touchend", endTouch);
+  wrap.addEventListener("touchcancel", endTouch);
+})();
 
 render();
 </script>

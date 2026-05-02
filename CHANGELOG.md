@@ -3,6 +3,33 @@
 All notable changes to this project are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] - 2026-05-02
+
+### Added
+- **Multiple saved trees** in one workspace, with picker, rename, new,
+  and delete controls. v1 single-tree storage is auto-migrated on first
+  load.
+- **Rich person fields**: photo (auto-resized to 320px JPEG to keep
+  storage manageable), notes, birth/death places. Edit opens a dedicated
+  modal; photos appear in the people list and on the SVG nodes.
+- **Search** the people list by name. Keyboard shortcut `/`.
+- **Pan-by-drag** on the canvas (mouse and single-finger touch).
+- **Mobile responsive** — sidebar slides in from the left on narrow
+  screens via a hamburger toggle; modal becomes single-column with
+  16px-padded touch-sized inputs.
+- **Keyboard shortcuts**: `/` (focus search), `+`/`-`/`0` (zoom),
+  `Esc` (close modal or drawer), `Ctrl/Cmd+S` (confirms save with toast).
+
+### Changed
+- **Sibling sort** uses birth year as a tiebreaker after the
+  bridge-marriage hint, so oldest-on-the-left comes for free when dates
+  are recorded.
+- **Long marriage lines** are now drawn as arcs that escape into the
+  row above (or below at the top of the tree), instead of cutting
+  through any boxes that happen to sit between the spouses.
+- **Storage quota** errors are caught and surfaced as a one-time alert,
+  so a too-large photo doesn't silently lose subsequent edits.
+
 ## [0.6.0] - 2026-05-02
 
 ### Added
